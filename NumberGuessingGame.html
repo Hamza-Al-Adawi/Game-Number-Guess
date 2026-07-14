@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Number Guessing Game</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --card: #1a1a22;
+      --card2: #22222e;
+      --border: #2e2e3e;
+      --text: #f0f0f5;
+      --muted: #888899;
+      --accent: #7c6cf8;
+      --accent-light: #a99ff8;
+      --accent-bg: #1e1a3a;
+      --low: #4a9eff;
+      --low-bg: #0d1e35;
+      --high: #ff5f57;
+      --high-bg: #2a0d0d;
+      --success: #3dd68c;
+      --success-bg: #0d2a1e;
+      --radius: 10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+
+    header p {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Stats row */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Attempt dots */
+    .dots {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .dot {
+      width: 28px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--border);
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    .dot.used { background: var(--accent); }
+    .dot.win { background: var(--success); transform: scaleX(1.15); }
+    .dot.lose { background: var(--high); }
+
+    /* Hint box */
+    .hint {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .hint.low  { background: var(--low-bg);     border-color: var(--low);     color: var(--low); }
+    .hint.high { background: var(--high-bg);    border-color: var(--high);    color: var(--high); }
+    .hint.win  { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+
+    .hint-icon { font-size: 1.2rem; flex-shrink: 0; }
+
+    /* Input */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 1rem;
+      padding: 0 16px;
+      height: 48px;
+      outline: none;
+      transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus { border-color: var(--accent); }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0 24px;
+      height: 48px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:hover { opacity: 0.88; }
+    button:active { transform: scale(0.97); }
+
+    button.secondary {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 100%;
+    }
+
+    /* Range slider visual */
+    .range-track-wrap {
+      margin-bottom: 1.5rem;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .range-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .range-fill {
+      position: absolute;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: left 0.4s, width 0.4s;
+    }
+
+    /* History */
+    .history { display: flex; flex-direction: column; gap: 6px; }
+
+    .hist-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hist-num { font-weight: 600; min-width: 36px; color: var(--text); }
+
+    .hist-pip {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+
+    .hist-dir { margin-left: auto; font-size: 12px; }
+    .hist-dir.low  { color: var(--low); }
+    .hist-dir.high { color: var(--high); }
+    .hist-dir.win  { color: var(--success); }
+
+    /* End overlay */
+    .end-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .end-overlay.show { display: flex; }
+
+    .end-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      max-width: 320px;
+      width: 90%;
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .end-emoji { font-size: 3rem; margin-bottom: 1rem; }
+    .end-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 6px; }
+    .end-sub   { font-size: 0.875rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.5; }
+    .end-card button { width: 100%; }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-bg);
+      color: var(--accent-light);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-bottom: 1rem;
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Number Guessing Game</h1>
+    <p>Find the secret number between 1 and 100</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Range</div>
+      <div class="stat-value" id="rangeDisp">1–100</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Attempts</div>
+      <div class="stat-value"><span id="attCount">0</span>/7</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Best</div>
+      <div class="stat-value" id="bestStat">—</div>
+    </div>
+  </div>
+
+  <div class="dots" id="dots"></div>
+
+  <div class="hint" id="hint">
+    <span class="hint-icon">💡</span>
+    <span id="hintText">Enter a number and press Guess!</span>
+  </div>
+
+  <div class="range-track-wrap" id="trackWrap">
+    <div class="range-labels">
+      <span id="loLabel">1</span>
+      <span style="color:var(--accent)">narrowing range</span>
+      <span id="hiLabel">100</span>
+    </div>
+    <div class="range-track">
+      <div class="range-fill" id="rangeFill" style="left:0%;width:100%"></div>
+    </div>
+  </div>
+
+  <div class="input-row" id="inputRow">
+    <input type="number" id="guessInput" min="1" max="100" placeholder="1 – 100" />
+    <button onclick="makeGuess()">Guess</button>
+  </div>
+
+  <div class="history" id="history"></div>
+</div>
+
+<!-- End overlay -->
+<div class="end-overlay" id="endOverlay">
+  <div class="end-card">
+    <div class="end-emoji" id="endEmoji"></div>
+    <div id="endBadge"></div>
+    <div class="end-title" id="endTitle"></div>
+    <div class="end-sub" id="endSub"></div>
+    <button onclick="newGame()">Play again</button>
+  </div>
+</div>
+
+<script>
+  const MAX = 7;
+  let secret, attempts, lo, hi, guesses, over, best = null;
+
+  function newGame() {
+    secret = Math.floor(Math.random() * 100) + 1;
+    attempts = 0; lo = 1; hi = 100; guesses = []; over = false;
+    updateDots(); renderHistory(); updateRange();
+    setHint('default', '💡', 'Enter a number and press Guess!');
+    document.getElementById('attCount').textContent = '0';
+    document.getElementById('endOverlay').classList.remove('show');
+    document.getElementById('inputRow').style.display = '';
+    document.getElementById('guessInput').value = '';
+    document.getElementById('guessInput').focus();
+  }
+
+  function updateDots() {
+    const d = document.getElementById('dots');
+    d.innerHTML = '';
+    for (let i = 0; i < MAX; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      if (i < attempts) {
+        const last = i === attempts - 1;
+        if (last && over && guesses[guesses.length-1]?.dir === 'win') dot.classList.add('win');
+        else if (last && over) dot.classList.add('lose');
+        else dot.classList.add('used');
+      }
+      d.appendChild(dot);
+    }
+  }
+
+  function updateRange() {
+    const pctL = ((lo - 1) / 99) * 100;
+    const pctR = ((hi - 1) / 99) * 100;
+    document.getElementById('rangeFill').style.left  = pctL + '%';
+    document.getElementById('rangeFill').style.width = (pctR - pctL) + '%';
+    document.getElementById('loLabel').textContent = lo;
+    document.getElementById('hiLabel').textContent = hi;
+    document.getElementById('rangeDisp').textContent = lo + '–' + hi;
+  }
+
+  function setHint(type, icon, text) {
+    const h = document.getElementById('hint');
+    h.className = 'hint' + (type !== 'default' ? ' ' + type : '');
+    h.querySelector('.hint-icon').textContent = icon;
+    document.getElementById('hintText').textContent = text;
+  }
+
+  function renderHistory() {
+    const h = document.getElementById('history');
+    h.innerHTML = '';
+    guesses.slice().reverse().forEach(g => {
+      const item = document.createElement('div');
+      item.className = 'hist-item';
+      const col = g.dir === 'win' ? 'var(--success)' : g.dir === 'high' ? 'var(--high)' : 'var(--low)';
+      const label = g.dir === 'win' ? '✓ correct' : g.dir === 'high' ? '↓ too high' : '↑ too low';
+      item.innerHTML = `
+        <span class="hist-num">${g.val}</span>
+        <div style="flex:1;height:4px;background:var(--border);border-radius:99px;overflow:hidden">
+          <div style="height:100%;width:${Math.round(((g.val-1)/99)*100)}%;background:${col};border-radius:99px"></div>
+        </div>
+        <span class="hist-dir ${g.dir}">${label}</span>`;
+      h.appendChild(item);
+    });
+  }
+
+  function makeGuess() {
+    if (over) return;
+    const inp = document.getElementById('guessInput');
+    const val = parseInt(inp.value);
+
+    if (!val || val < 1 || val > 100) {
+      setHint('default', '⚠️', 'Please enter a number between 1 and 100.');
+      inp.focus(); return;
+    }
+    if (guesses.find(g => g.val === val)) {
+      setHint('default', '🔁', `You already tried ${val}! Pick a different number.`);
+      inp.focus(); return;
+    }
+
+    attempts++;
+    document.getElementById('attCount').textContent = attempts;
+    inp.value = '';
+
+    const rem = MAX - attempts;
+
+    if (val === secret) {
+      guesses.push({ val, dir: 'win' });
+      over = true;
+      if (best === null || attempts < best) best = attempts;
+      document.getElementById('bestStat').textContent = best;
+      updateDots(); renderHistory(); updateRange();
+      setHint('win', '🎉', `Correct! The number was ${secret}.`);
+      document.getElementById('inputRow').style.display = 'none';
+      const ratings = { 1:'Unreal — first try!', 2:'Amazing in 2!', 3:'Great in 3!', 4:'Solid in 4!', 5:'Just in time in 5!', 6:'Close call in 6!', 7:'Made it in 7!' };
+      showEnd('🎉', `Found in ${attempts} ${attempts===1?'try':'tries'}`, ratings[attempts] || '', 'WIN');
+    } else if (attempts >= MAX) {
+      guesses.push({ val, dir: val > secret ? 'high' : 'low' });
+      over = true;
+      updateDots(); renderHistory(); updateRange();
+      setHint('high', '💀', `Out of attempts! The secret number was ${secret}.`);
+      document.getElementById('inputRow').style.display = 'none';
+      showEnd('😞', 'Out of attempts!', `The secret number was ${secret}. Better luck next time!`, 'LOSE');
+    } else if (val > secret) {
+      guesses.push({ val, dir: 'high' });
+      hi = Math.min(hi, val - 1);
+      updateDots(); renderHistory(); updateRange();
+      setHint('high', '📉', `${val} is too high. Try lower. ${rem} attempt${rem===1?'':'s'} left.`);
+      inp.focus();
+    } else {
+      guesses.push({ val, dir: 'low' });
+      lo = Math.max(lo, val + 1);
+      updateDots(); renderHistory(); updateRange();
+      setHint('low', '📈', `${val} is too low. Try higher. ${rem} attempt${rem===1?'':'s'} left.`);
+      inp.focus();
+    }
+  }
+
+  function showEnd(emoji, title, sub, type) {
+    document.getElementById('endEmoji').textContent = emoji;
+    document.getElementById('endTitle').textContent = title;
+    document.getElementById('endSub').textContent = sub;
+    const badge = document.getElementById('endBadge');
+    badge.innerHTML = type === 'WIN'
+      ? `<span class="badge">🏆 You won</span>`
+      : `<span class="badge" style="background:#2a0d0d;color:var(--high)">Game over</span>`;
+    document.getElementById('endOverlay').classList.add('show');
+  }
+
+  document.getElementById('guessInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') makeGuess();
+  });
+
+  newGame();
+</script>
+</body>
+</html>
